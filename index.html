@@ -1,0 +1,565 @@
+
+
+<!DOCTYPE html>
+
+<html lang="zh-Hant">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+<meta name="apple-mobile-web-app-title" content="AD算秒">
+
+<meta name="theme-color" content="#101820">
+
+<title>NEWS AD BACKTIME</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{background:#101820;color:#fff;font-family:-apple-system,sans-serif;margin:0;padding:20px 12px;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:40px}
+
+h2{text-align:center;font-size:22px;margin:8px}
+
+.clock{text-align:center;font-size:36px;font-weight:bold;font-variant-numeric:tabular-nums}
+
+.panel{background:#1b2835;border-radius:14px;padding:14px;margin:12px 0}
+
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+label,small{color:#aebdca;font-size:13px}
+
+input,button{font-size:17px;border-radius:8px;border:0;padding:12px;color:white}
+
+input{width:100%;background:#293b4b;text-align:center;font-size:24px;font-weight:bold}
+
+button{background:#34495b;font-weight:bold;cursor:pointer;min-height:44px}
+
+button:disabled{opacity:.35}
+
+.full{width:100%;margin-top:8px}
+
+.green{background:#087c59}
+
+.red{background:#653039;color:#ffb5b5}
+
+.big{font-size:48px;font-weight:bold;color:#69e6a5;text-align:center}
+
+.center{text-align:center}
+
+.medium{font-size:30px;font-weight:bold}
+
+.row{display:grid;grid-template-columns:64px 1fr 66px 48px;gap:6px;align-items:center;margin:9px 0}
+
+.row button{padding:8px;font-size:14px}
+
+.row input{padding:9px 2px}
+
+.yellow{color:#ffd36a;font-size:22px;font-weight:bold;text-align:center}
+
+.warn{color:#ff6868!important}
+
+hr{border:0;border-top:1px solid #40505d}
+
+#message{color:#ffd36a;min-height:22px;font-size:14px}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>NEWS AD BACKTIME</h2>
+
+<div id="clock" class="clock"></div>
+
+<div class="center"><small>即時時鐘｜手機時間</small></div>
+
+<div class="panel grid">
+
+<div><label>交回主控 MMSS</label><input id="end" inputmode="numeric" maxlength="4" placeholder="4900"></div>
+
+<div><label>CUE／回主播 MMSS</label><input id="cue" inputmode="numeric" maxlength="4" placeholder="4200"></div>
+
+</div>
+
+<div class="panel center">
+
+<small id="count">剩餘稿頭總秒數</small>
+
+<div id="heads" class="big">--</div>
+
+<hr>
+
+<div class="grid">
+
+<div><small>平均每則稿頭</small><div id="avg" class="medium">--</div></div>
+
+<div><small>剩餘SOT總長</small><div id="total" class="medium">--</div></div>
+
+</div>
+
+</div>
+
+<div class="panel">
+
+<div class="row">
+
+<small>新聞順序</small><small class="center">SOT帶長</small><small class="center">最晚ROLL</small><small>操作</small>
+
+</div>
+
+<div id="list"></div>
+
+<button class="full" onclick="add()">＋ 新增SOT</button>
+
+</div>
+
+<div class="panel">
+
+<label>實際進帶時間 MMSS</label>
+
+<div class="grid">
+
+<input id="roll" inputmode="numeric" maxlength="4" placeholder="0000">
+
+<button onclick="grab()">抓即時</button>
+
+</div>
+
+<div class="center" style="margin-top:15px">
+
+<small id="previewLabel">進帶後剩餘稿頭秒數</small>
+
+<div id="preview" class="big">--</div>
+
+<div class="grid">
+
+<div><small>平均稿頭</small><div id="nextAvg" class="medium">--</div></div>
+
+<div><small>預計回主播</small><div id="nextCue" class="medium">--</div></div>
+
+</div>
+
+</div>
+
+<button id="confirmRoll" class="full green" onclick="doRoll()">確認 ROLL SOT</button>
+
+<button id="liveRoll" class="full" onclick="grab();doRoll()">即時 ROLL SOT</button>
+
+</div>
+
+<div class="grid">
+
+<button onclick="undo()">復原上一筆</button>
+
+<button class="red" onclick="resetAll()">清空重來</button>
+
+</div>
+
+<p id="message"></p>
+
+<div class="panel">
+
+<label>時鐘校正（秒）</label>
+
+<input id="offset" type="number" value="0">
+
+<button class="full" onclick="wake()">保持螢幕亮起</button>
+
+<small>帶長請自行包含緩衝秒數，程式不會額外增加。時間以交回主控前一小時內推算。</small>
+
+</div>
+
+<script>
+
+const $=id=>document.getElementById(id);
+
+let s={end:"4900",cue:"",roll:"",offset:0,sots:["","","",""],late:0};
+
+let history=[];
+
+try{
+
+const saved=JSON.parse(localStorage.getItem("newsADv1"));
+
+if(saved){s={...s,...saved.s};history=saved.history||[]}
+
+}catch(e){}
+
+function save(){
+
+try{localStorage.setItem("newsADv1",JSON.stringify({s,history}))}catch(e){msg("無法自動儲存")}
+
+}
+
+function snapshot(){
+
+history.push(JSON.stringify(s));
+
+if(history.length>100)history.shift();
+
+}
+
+function clean(v){return v.replace(/\D/g,"").slice(0,4)}
+
+function parse(v){
+
+if(!/^\d{1,4}$/.test(v))return NaN;
+
+const n=Number(v);
+
+if(n%100>=60)return NaN;
+
+return Math.floor(n/100)*60+n%100;
+
+}
+
+function time(v){return v.length===4&&parse(v)<3600}
+
+function pad(n){return String(n).padStart(2,"0")}
+
+function fmt(n){
+
+if(!Number.isFinite(n))return "--";
+
+n=((n%3600)+3600)%3600;
+
+return pad(Math.floor(n/60))+":"+pad(n%60);
+
+}
+
+function duration(n){
+
+return Number.isFinite(n)?Math.floor(n/60)+":"+pad(n%60):"--";
+
+}
+
+function span(a,b){return (a-b+3600)%3600}
+
+function active(){return s.sots.map((v,i)=>({v,i})).filter(x=>x.v!=="")}
+
+function valid(a){return a.every(x=>parse(x.v)>0)}
+
+function sum(a){return a.reduce((n,x)=>n+parse(x.v),0)}
+
+function msg(v){$("message").textContent=v}
+
+function show(id,v){
+
+$(id).textContent=Number.isFinite(v)?v+" 秒":"--";
+
+$(id).classList.toggle("warn",v<0);
+
+}
+
+function sync(){
+
+["end","cue","roll","offset"].forEach(k=>$(k).value=s[k]);
+
+render();
+
+}
+
+function render(){
+
+const list=$("list");
+
+list.replaceChildren();
+
+s.sots.forEach((v,i)=>{
+
+const row=document.createElement("div");
+
+row.className="row";
+
+const label=document.createElement("small");
+
+label.textContent=i===0?"最後一則":"倒數第"+(i+1)+"則";
+
+const input=document.createElement("input");
+
+input.inputMode="numeric";
+
+input.maxLength=4;
+
+input.placeholder="0000";
+
+input.value=v;
+
+input.onfocus=()=>snapshot();
+
+input.oninput=()=>{
+
+s.sots[i]=input.value=clean(input.value);
+
+calc();
+
+save();
+
+};
+
+const latest=document.createElement("div");
+
+latest.className="yellow";
+
+latest.id="latest"+i;
+
+const del=document.createElement("button");
+
+del.className="red";
+
+del.textContent="抽稿";
+
+del.onclick=()=>remove(i);
+
+row.append(label,input,latest,del);
+
+list.append(row);
+
+});
+
+calc();
+
+}
+
+function calc(){
+
+const a=active(),n=a.length,t=sum(a);
+
+const e=parse(s.end),c=parse(s.cue);
+
+const ok=time(s.end)&&valid(a);
+
+const left=ok&&time(s.cue)?span(e,c)-t-s.late:NaN;
+
+$("count").textContent="剩餘 "+n+" 則｜稿頭總秒數";
+
+show("heads",left);
+
+show("avg",n?Math.floor(left/n):NaN);
+
+$("total").textContent=duration(t);
+
+s.sots.forEach((v,i)=>{
+
+const sub=s.sots.slice(0,i+1).filter(Boolean);
+
+$("latest"+i).textContent=v&&time(s.end)&&sub.every(x=>parse(x)>0)?fmt(e-sub.reduce((z,x)=>z+parse(x),0)):"--";
+
+});
+
+const can=ok&&n>0&&time(s.roll);
+
+const r=parse(s.roll);
+
+const current=n?parse(a[n-1].v):NaN;
+
+const remain=can?span(e,r)-t:NaN;
+
+$("previewLabel").textContent="進帶後剩餘 "+Math.max(0,n-1)+" 則稿頭";
+
+show("preview",remain);
+
+show("nextAvg",n>1?Math.floor(remain/(n-1)):NaN);
+
+$("nextCue").textContent=can?fmt(r+current):"--";
+
+$("confirmRoll").disabled=!can;
+
+$("liveRoll").disabled=!ok||!n;
+
+}
+
+function add(){
+
+snapshot();
+
+s.sots.push("");
+
+render();
+
+save();
+
+}
+
+function remove(i){
+
+snapshot();
+
+const sec=parse(s.sots[i]);
+
+s.sots.splice(i,1);
+
+render();
+
+save();
+
+msg(Number.isFinite(sec)?"已抽稿，釋放 "+sec+" 秒":"已移除欄位");
+
+}
+
+function doRoll(){
+
+const a=active();
+
+if(!a.length||!valid(a)||!time(s.roll)||!time(s.end)){
+
+msg("請確認時間及SOT帶長");
+
+return;
+
+}
+
+snapshot();
+
+const r=parse(s.roll);
+
+const last=a[a.length-1];
+
+const length=parse(last.v);
+
+const next=r+length;
+
+s.late=length>span(parse(s.end),r)?3600:0;
+
+s.cue=fmt(next).replace(":","");
+
+s.sots.splice(last.i,1);
+
+s.roll="";
+
+sync();
+
+save();
+
+msg("已進帶｜預計 "+fmt(next)+" 回主播");
+
+}
+
+function undo(){
+
+if(!history.length){msg("沒有可復原的操作");return}
+
+s=JSON.parse(history.pop());
+
+sync();
+
+save();
+
+msg("已復原上一筆");
+
+}
+
+function resetAll(){
+
+if(!confirm("確定清空本PART？"))return;
+
+snapshot();
+
+s.cue="";
+
+s.roll="";
+
+s.late=0;
+
+s.sots=["","","",""];
+
+sync();
+
+save();
+
+msg("已清空");
+
+}
+
+function now(){
+
+return new Date(Date.now()+(Number(s.offset)||0)*1000);
+
+}
+
+function tick(){
+
+const d=now();
+
+$("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
+
+}
+
+function grab(){
+
+const d=now();
+
+s.roll=pad(d.getMinutes())+pad(d.getSeconds());
+
+$("roll").value=s.roll;
+
+calc();
+
+save();
+
+}
+
+let lock;
+
+async function wake(){
+
+try{
+
+if(!navigator.wakeLock)throw Error();
+
+lock=await navigator.wakeLock.request("screen");
+
+msg("已啟用保持螢幕亮起");
+
+}catch(e){msg("此瀏覽器不支援，請調整iPhone自動鎖定")}
+
+}
+
+["end","cue","roll","offset"].forEach(k=>{
+
+$(k).onfocus=()=>snapshot();
+
+$(k).oninput=()=>{
+
+s[k]=k==="offset"?$(k).value:clean($(k).value);
+
+$(k).value=s[k];
+
+if(k==="cue"||k==="end")s.late=0;
+
+calc();
+
+tick();
+
+save();
+
+};
+
+});
+
+sync();
+
+tick();
+
+setInterval(tick,250);
+
+if("serviceWorker" in navigator){
+
+navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
+}
+
+</script>
+
+</body>
+
+</html>
