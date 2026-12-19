@@ -1,565 +1,374 @@
 
-
 <!DOCTYPE html>
-
 <html lang="zh-Hant">
-
 <head>
-
-<meta charset="UTF-8">
-
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-
 <meta name="apple-mobile-web-app-title" content="AD算秒">
-
-<meta name="theme-color" content="#101820">
-
-<title>NEWS AD BACKTIME</title>
-
+<title>AD 算秒 V3.0</title>
 <style>
-
 *{box-sizing:border-box}
-
-body{background:#101820;color:#fff;font-family:-apple-system,sans-serif;margin:0;padding:20px 12px;padding-top:max(20px,env(safe-area-inset-top));padding-bottom:40px}
-
-h2{text-align:center;font-size:22px;margin:8px}
-
-.clock{text-align:center;font-size:36px;font-weight:bold;font-variant-numeric:tabular-nums}
-
-.panel{background:#1b2835;border-radius:14px;padding:14px;margin:12px 0}
-
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-
-label,small{color:#aebdca;font-size:13px}
-
-input,button{font-size:17px;border-radius:8px;border:0;padding:12px;color:white}
-
-input{width:100%;background:#293b4b;text-align:center;font-size:24px;font-weight:bold}
-
-button{background:#34495b;font-weight:bold;cursor:pointer;min-height:44px}
-
-button:disabled{opacity:.35}
-
-.full{width:100%;margin-top:8px}
-
-.green{background:#087c59}
-
-.red{background:#653039;color:#ffb5b5}
-
-.big{font-size:48px;font-weight:bold;color:#69e6a5;text-align:center}
-
-.center{text-align:center}
-
-.medium{font-size:30px;font-weight:bold}
-
-.row{display:grid;grid-template-columns:64px 1fr 66px 48px;gap:6px;align-items:center;margin:9px 0}
-
-.row button{padding:8px;font-size:14px}
-
-.row input{padding:9px 2px}
-
-.yellow{color:#ffd36a;font-size:22px;font-weight:bold;text-align:center}
-
-.warn{color:#ff6868!important}
-
-hr{border:0;border-top:1px solid #40505d}
-
-#message{color:#ffd36a;min-height:22px;font-size:14px}
-
+body{background:#111820;color:white;font:16px -apple-system,sans-serif;margin:12px}
+h2{text-align:center}
+section{background:#202c38;padding:12px;border-radius:12px;margin:10px 0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}
+input,button,select{background:#34495b;color:white;border:0;border-radius:7px;min-height:44px;font-size:17px;width:100%;text-align:center}
+input{font-size:22px;font-weight:bold}
+small,label{color:#c0cbd5;font-size:13px}
+.row{display:grid;grid-template-columns:35px minmax(0,1fr) 62px minmax(0,1fr) 42px;gap:4px;align-items:center;text-align:center;margin:8px 0}
+.latest{color:#ffd36a;font-weight:bold}
+.big{font-size:36px;font-weight:bold;color:#71e5a7}
+.red{color:#ff7777}
+.done{opacity:.55}
+button:disabled{opacity:.3}
+details{margin-top:10px}
+#status{color:#ffb078}
+button{margin-top:4px}
 </style>
-
 </head>
-
 <body>
 
-<h2>NEWS AD BACKTIME</h2>
+<h2>AD 算秒 V3.0</h2>
 
-<div id="clock" class="clock"></div>
-
-<div class="center"><small>即時時鐘｜手機時間</small></div>
-
-<div class="panel grid">
-
-<div><label>交回主控 MMSS</label><input id="end" inputmode="numeric" maxlength="4" placeholder="4900"></div>
-
-<div><label>CUE／回主播 MMSS</label><input id="cue" inputmode="numeric" maxlength="4" placeholder="4200"></div>
-
-</div>
-
-<div class="panel center">
-
-<small id="count">剩餘稿頭總秒數</small>
-
-<div id="heads" class="big">--</div>
-
-<hr>
-
+<section>
 <div class="grid">
-
-<div><small>平均每則稿頭</small><div id="avg" class="medium">--</div></div>
-
-<div><small>剩餘SOT總長</small><div id="total" class="medium">--</div></div>
-
+<label>交回主控
+<input id="end" inputmode="numeric" maxlength="4" placeholder="4900">
+</label>
+<label>廣告回來 CUE
+<input id="cue" inputmode="numeric" maxlength="4" placeholder="4300">
+</label>
 </div>
 
+<details>
+<summary>跨小時設定（通常不用）</summary>
+<label>本 PART 額外完整小時
+<select id="hours">
+<option value="0">0（預設）</option>
+<option value="1">1 小時</option>
+<option value="2">2 小時</option>
+</select>
+</label>
+</details>
+</section>
+
+<section class="grid">
+<div>
+<small>剩餘稿頭總秒數</small>
+<div class="big" id="total">—</div>
 </div>
+<div>
+<small>每則安全稿頭</small>
+<div class="big" id="avg">—</div>
+</div>
+<small id="info" style="grid-column:span 2"></small>
+<div id="status" style="grid-column:span 2"></div>
+</section>
 
-<div class="panel">
-
+<section>
 <div class="row">
-
-<small>新聞順序</small><small class="center">SOT帶長</small><small class="center">最晚ROLL</small><small>操作</small>
-
+<small>倒數</small>
+<small>帶長</small>
+<small>最晚進帶</small>
+<small>實際進帶</small>
+<small>抽稿</small>
 </div>
-
-<div id="list"></div>
-
-<button class="full" onclick="add()">＋ 新增SOT</button>
-
-</div>
-
-<div class="panel">
-
-<label>實際進帶時間 MMSS</label>
+<div id="rows"></div>
+<button id="add">＋ 新增 SOT</button>
+</section>
 
 <div class="grid">
-
-<input id="roll" inputmode="numeric" maxlength="4" placeholder="0000">
-
-<button onclick="grab()">抓即時</button>
-
+<button id="undo">復原</button>
+<button id="clear">清空本 PART</button>
 </div>
 
-<div class="center" style="margin-top:15px">
-
-<small id="previewLabel">進帶後剩餘稿頭秒數</small>
-
-<div id="preview" class="big">--</div>
-
-<div class="grid">
-
-<div><small>平均稿頭</small><div id="nextAvg" class="medium">--</div></div>
-
-<div><small>預計回主播</small><div id="nextCue" class="medium">--</div></div>
-
-</div>
-
-</div>
-
-<button id="confirmRoll" class="full green" onclick="doRoll()">確認 ROLL SOT</button>
-
-<button id="liveRoll" class="full" onclick="grab();doRoll()">即時 ROLL SOT</button>
-
-</div>
-
-<div class="grid">
-
-<button onclick="undo()">復原上一筆</button>
-
-<button class="red" onclick="resetAll()">清空重來</button>
-
-</div>
-
-<p id="message"></p>
-
-<div class="panel">
-
-<label>時鐘校正（秒）</label>
-
-<input id="offset" type="number" value="0">
-
-<button class="full" onclick="wake()">保持螢幕亮起</button>
-
-<small>帶長請自行包含緩衝秒數，程式不會額外增加。時間以交回主控前一小時內推算。</small>
-
-</div>
+<p><small>
+時間統一分秒 MMSS。
+帶長自行包含緩衝秒數。
+由最後一則往前輸入。
+實際進帶依播出順序輸入。
+相鄰進帶間隔須少於一小時。
+</small></p>
 
 <script>
-
 const $=id=>document.getElementById(id);
 
-let s={end:"4900",cue:"",roll:"",offset:0,sots:["","","",""],late:0};
+const fresh=()=>Array.from(
+{length:4},()=>({d:'',r:''})
+);
 
-let history=[];
-
-try{
-
-const saved=JSON.parse(localStorage.getItem("newsADv1"));
-
-if(saved){s={...s,...saved.s};history=saved.history||[]}
-
-}catch(e){}
-
-function save(){
-
-try{localStorage.setItem("newsADv1",JSON.stringify({s,history}))}catch(e){msg("無法自動儲存")}
-
-}
-
-function snapshot(){
-
-history.push(JSON.stringify(s));
-
-if(history.length>100)history.shift();
-
-}
-
-function clean(v){return v.replace(/\D/g,"").slice(0,4)}
-
-function parse(v){
-
-if(!/^\d{1,4}$/.test(v))return NaN;
-
-const n=Number(v);
-
-if(n%100>=60)return NaN;
-
-return Math.floor(n/100)*60+n%100;
-
-}
-
-function time(v){return v.length===4&&parse(v)<3600}
-
-function pad(n){return String(n).padStart(2,"0")}
-
-function fmt(n){
-
-if(!Number.isFinite(n))return "--";
-
-n=((n%3600)+3600)%3600;
-
-return pad(Math.floor(n/60))+":"+pad(n%60);
-
-}
-
-function duration(n){
-
-return Number.isFinite(n)?Math.floor(n/60)+":"+pad(n%60):"--";
-
-}
-
-function span(a,b){return (a-b+3600)%3600}
-
-function active(){return s.sots.map((v,i)=>({v,i})).filter(x=>x.v!=="")}
-
-function valid(a){return a.every(x=>parse(x.v)>0)}
-
-function sum(a){return a.reduce((n,x)=>n+parse(x.v),0)}
-
-function msg(v){$("message").textContent=v}
-
-function show(id,v){
-
-$(id).textContent=Number.isFinite(v)?v+" 秒":"--";
-
-$(id).classList.toggle("warn",v<0);
-
-}
-
-function sync(){
-
-["end","cue","roll","offset"].forEach(k=>$(k).value=s[k]);
-
-render();
-
-}
-
-function render(){
-
-const list=$("list");
-
-list.replaceChildren();
-
-s.sots.forEach((v,i)=>{
-
-const row=document.createElement("div");
-
-row.className="row";
-
-const label=document.createElement("small");
-
-label.textContent=i===0?"最後一則":"倒數第"+(i+1)+"則";
-
-const input=document.createElement("input");
-
-input.inputMode="numeric";
-
-input.maxLength=4;
-
-input.placeholder="0000";
-
-input.value=v;
-
-input.onfocus=()=>snapshot();
-
-input.oninput=()=>{
-
-s.sots[i]=input.value=clean(input.value);
-
-calc();
-
-save();
-
+let s={
+end:'4900',
+cue:'',
+hours:0,
+rows:fresh()
 };
 
-const latest=document.createElement("div");
+let hist=[];
 
-latest.className="yellow";
+try{
+const x=JSON.parse(localStorage.getItem('ad-v3'));
+if(x){
+s=x.s;
+hist=x.hist||[];
+}
+}catch{}
 
-latest.id="latest"+i;
+function save(){
+try{
+localStorage.setItem(
+'ad-v3',
+JSON.stringify({s,hist})
+);
+}catch{}
+}
 
-const del=document.createElement("button");
+function snap(){
+hist.push(JSON.stringify(s));
+if(hist.length>80)hist.shift();
+}
 
-del.className="red";
+function clean(v){
+return v.replace(/\D/g,'').slice(0,4);
+}
 
-del.textContent="抽稿";
+function parse(v){
+if(!/^\d{1,4}$/.test(v))return NaN;
+let n=+v;
+return n%100<60?
+Math.floor(n/100)*60+n%100:NaN;
+}
 
-del.onclick=()=>remove(i);
+function clock(v){
+let n=parse(v);
+return v.length===4&&n<3600?n:NaN;
+}
 
-row.append(label,input,latest,del);
+function mod(n){
+return ((n%3600)+3600)%3600;
+}
 
-list.append(row);
+function fmt(n){
+if(!Number.isFinite(n))return '—';
+n=mod(n);
+return String(Math.floor(n/60)).padStart(2,'0')
++':'+String(n%60).padStart(2,'0');
+}
 
-});
+function boundary(){
+let i=s.rows.findIndex(
+x=>Number.isFinite(clock(x.r))&&parse(x.d)>0
+);
+return i<0?s.rows.length:i;
+}
 
-calc();
-
+function show(id,n){
+$(id).textContent=
+Number.isFinite(n)?n+'秒':'—';
+$(id).classList.toggle('red',n<0);
 }
 
 function calc(){
 
-const a=active(),n=a.length,t=sum(a);
+let e=clock(s.end);
+let c=clock(s.cue);
 
-const e=parse(s.end),c=parse(s.cue);
+let deadline=c+mod(e-c)+3600*Number(s.hours);
 
-const ok=time(s.end)&&valid(a);
+let base=c;
+let b=boundary();
+let error='';
+let prev=c;
 
-const left=ok&&time(s.cue)?span(e,c)-t-s.late:NaN;
+for(let i=s.rows.length-1;i>=b;i--){
 
-$("count").textContent="剩餘 "+n+" 則｜稿頭總秒數";
+let x=s.rows[i];
 
-show("heads",left);
+if(!x.d&&!x.r)continue;
 
-show("avg",n?Math.floor(left/n):NaN);
+let r=clock(x.r);
+let d=parse(x.d);
 
-$("total").textContent=duration(t);
+if(!Number.isFinite(r)||!(d>0)){
+error='請依播出順序補齊實際進帶與帶長';
+break;
+}
 
-s.sots.forEach((v,i)=>{
+let t=prev+mod(r-mod(prev));
 
-const sub=s.sots.slice(0,i+1).filter(Boolean);
+if(t<base){
+error='進帶時間早於上一則預計結束，請確認';
+break;
+}
 
-$("latest"+i).textContent=v&&time(s.end)&&sub.every(x=>parse(x)>0)?fmt(e-sub.reduce((z,x)=>z+parse(x),0)):"--";
+prev=t;
+base=t+d;
+}
+
+let pending=s.rows.slice(0,b).filter(x=>x.d);
+
+let sum=pending.reduce(
+(a,x)=>a+parse(x.d),0
+);
+
+let valid=pending.every(x=>parse(x.d)>0);
+
+let heads=!error&&valid?
+deadline-base-sum:NaN;
+
+show('total',heads);
+
+show('avg',pending.length?
+Math.floor(heads/pending.length):NaN);
+
+$('info').textContent=
+'剩餘 '+pending.length+' 則｜'+
+(b<s.rows.length?'預計回主播 ':'CUE ')+
+fmt(base);
+
+$('status').textContent=
+error||
+(!valid?'請確認帶長':
+heads<0?'超時 '+(-heads)+' 秒':
+!Number.isFinite(heads)?
+'請輸入交回主控及 CUE':'');
+
+let total=0;
+
+s.rows.forEach((x,i)=>{
+
+if(x.d)total+=parse(x.d);
+
+$('l'+i).textContent=
+x.d?fmt(e-total):'—';
+
+$('row'+i).classList.toggle('done',i>=b);
+
+$('del'+i).disabled=i>=b;
 
 });
-
-const can=ok&&n>0&&time(s.roll);
-
-const r=parse(s.roll);
-
-const current=n?parse(a[n-1].v):NaN;
-
-const remain=can?span(e,r)-t:NaN;
-
-$("previewLabel").textContent="進帶後剩餘 "+Math.max(0,n-1)+" 則稿頭";
-
-show("preview",remain);
-
-show("nextAvg",n>1?Math.floor(remain/(n-1)):NaN);
-
-$("nextCue").textContent=can?fmt(r+current):"--";
-
-$("confirmRoll").disabled=!can;
-
-$("liveRoll").disabled=!ok||!n;
-
 }
 
-function add(){
+function field(v,placeholder,cb){
 
-snapshot();
+let a=document.createElement('input');
 
-s.sots.push("");
+a.inputMode='numeric';
+a.maxLength=4;
+a.value=v;
+a.placeholder=placeholder;
+a.onfocus=snap;
 
-render();
-
-save();
-
-}
-
-function remove(i){
-
-snapshot();
-
-const sec=parse(s.sots[i]);
-
-s.sots.splice(i,1);
-
-render();
-
-save();
-
-msg(Number.isFinite(sec)?"已抽稿，釋放 "+sec+" 秒":"已移除欄位");
-
-}
-
-function doRoll(){
-
-const a=active();
-
-if(!a.length||!valid(a)||!time(s.roll)||!time(s.end)){
-
-msg("請確認時間及SOT帶長");
-
-return;
-
-}
-
-snapshot();
-
-const r=parse(s.roll);
-
-const last=a[a.length-1];
-
-const length=parse(last.v);
-
-const next=r+length;
-
-s.late=length>span(parse(s.end),r)?3600:0;
-
-s.cue=fmt(next).replace(":","");
-
-s.sots.splice(last.i,1);
-
-s.roll="";
-
-sync();
-
-save();
-
-msg("已進帶｜預計 "+fmt(next)+" 回主播");
-
-}
-
-function undo(){
-
-if(!history.length){msg("沒有可復原的操作");return}
-
-s=JSON.parse(history.pop());
-
-sync();
-
-save();
-
-msg("已復原上一筆");
-
-}
-
-function resetAll(){
-
-if(!confirm("確定清空本PART？"))return;
-
-snapshot();
-
-s.cue="";
-
-s.roll="";
-
-s.late=0;
-
-s.sots=["","","",""];
-
-sync();
-
-save();
-
-msg("已清空");
-
-}
-
-function now(){
-
-return new Date(Date.now()+(Number(s.offset)||0)*1000);
-
-}
-
-function tick(){
-
-const d=now();
-
-$("clock").textContent=pad(d.getHours())+":"+pad(d.getMinutes())+":"+pad(d.getSeconds());
-
-}
-
-function grab(){
-
-const d=now();
-
-s.roll=pad(d.getMinutes())+pad(d.getSeconds());
-
-$("roll").value=s.roll;
-
+a.oninput=()=>{
+a.value=clean(a.value);
+cb(a.value);
 calc();
-
 save();
-
-}
-
-let lock;
-
-async function wake(){
-
-try{
-
-if(!navigator.wakeLock)throw Error();
-
-lock=await navigator.wakeLock.request("screen");
-
-msg("已啟用保持螢幕亮起");
-
-}catch(e){msg("此瀏覽器不支援，請調整iPhone自動鎖定")}
-
-}
-
-["end","cue","roll","offset"].forEach(k=>{
-
-$(k).onfocus=()=>snapshot();
-
-$(k).oninput=()=>{
-
-s[k]=k==="offset"?$(k).value:clean($(k).value);
-
-$(k).value=s[k];
-
-if(k==="cue"||k==="end")s.late=0;
-
-calc();
-
-tick();
-
-save();
-
 };
 
+return a;
+}
+
+function render(){
+
+$('end').value=s.end;
+$('cue').value=s.cue;
+$('hours').value=s.hours;
+
+$('rows').replaceChildren();
+
+s.rows.forEach((x,i)=>{
+
+let row=document.createElement('div');
+row.className='row';
+row.id='row'+i;
+
+let label=document.createElement('small');
+label.textContent=i+1;
+
+let latest=document.createElement('div');
+latest.className='latest';
+latest.id='l'+i;
+
+let del=document.createElement('button');
+del.id='del'+i;
+del.textContent='刪';
+
+del.onclick=()=>{
+snap();
+s.rows.splice(i,1);
+render();
+save();
+};
+
+row.append(
+label,
+field(x.d,'帶長',v=>x.d=v),
+latest,
+field(x.r,'分秒',v=>x.r=v),
+del
+);
+
+$('rows').append(row);
+
 });
 
-sync();
+calc();
+}
 
-tick();
+for(let k of ['end','cue']){
 
-setInterval(tick,250);
+$(k).onfocus=snap;
 
-if("serviceWorker" in navigator){
-
-navigator.serviceWorker.register("./sw.js").catch(()=>{});
+$(k).oninput=()=>{
+s[k]=$(k).value=clean($(k).value);
+calc();
+save();
+};
 
 }
 
+$('hours').onchange=()=>{
+snap();
+s.hours=+$('hours').value;
+calc();
+save();
+};
+
+$('add').onclick=()=>{
+snap();
+s.rows.splice(boundary(),0,{d:'',r:''});
+render();
+save();
+};
+
+$('undo').onclick=()=>{
+if(hist.length){
+s=JSON.parse(hist.pop());
+render();
+save();
+}
+};
+
+$('clear').onclick=()=>{
+if(confirm('清空本 PART？')){
+snap();
+s.cue='';
+s.hours=0;
+s.rows=fresh();
+render();
+save();
+}
+};
+
+render();
+
+if('serviceWorker' in navigator){
+navigator.serviceWorker.register('./sw.js')
+.then(r=>r.update())
+.catch(()=>{});
+}
 </script>
-
 </body>
-
 </html>
