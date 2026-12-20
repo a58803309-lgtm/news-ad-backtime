@@ -1,5 +1,5 @@
 
-const CACHE = "news-ad-offline-v3";
+const CACHE = "news-ad-offline-v4";
 
 self.addEventListener("install", event => {
   event.waitUntil(
