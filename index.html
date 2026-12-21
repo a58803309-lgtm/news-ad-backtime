@@ -1,427 +1,164 @@
- 
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#141a22">
-<title>AD 算秒 V5.0</title>
+<title>AD 算秒 V5.1</title>
 <style>
 *{box-sizing:border-box}
-body{
-background:#141a22;
-color:#fff;
-font:16px system-ui;
-margin:0 auto;
-max-width:850px;
-padding:12px;
-}
-section{
-background:#222c38;
-border-radius:15px;
-padding:12px;
-margin:12px 0;
-}
-h2{margin:8px 0}
-label,small,th{
-color:#b9c6d2;
-font-weight:400;
-}
-input,button,select{
-background:#374858;
-color:white;
-border:0;
-border-radius:9px;
-padding:12px 4px;
-font:bold 18px system-ui;
-width:100%;
-text-align:center;
-min-width:0;
-}
-input::placeholder{color:#9ba9b8}
-button{cursor:pointer;margin-top:4px}
-.grid{
-display:grid;
-grid-template-columns:1fr 1fr;
-gap:9px;
-text-align:center;
-}
-.hero{text-align:center}
-#big{
-font-size:64px;
-color:#96e5b4;
-font-weight:bold;
-}
-table{
-width:100%;
-table-layout:fixed;
-text-align:center;
-border-spacing:3px 8px;
-}
-th{font-size:12px}
-td{font-size:15px}
-td input{font-size:16px}
-.del{
-background:#59383e;
-color:#ffb9b9;
-}
+body{background:#151922;color:white;font:16px system-ui;margin:auto;padding:12px;max-width:850px}
+h2{margin:10px 0}
+section{background:#242b36;border-radius:15px;padding:12px;margin:12px 0}
+.row{display:flex;gap:8px}
+.row>div{flex:1;min-width:0;text-align:center}
+label,small,th{color:#b9c6d2;font-weight:400}
+label{display:block;margin:5px 0}
+input,button{background:#394655;color:white;border:0;border-radius:9px;padding:12px 4px;font:bold 18px system-ui;width:100%;text-align:center}
+button{touch-action:manipulation}
 .gold{color:#ffda80}
-.green{color:#96e5b4}
-#msg{
-color:#ffb27d;
-white-space:pre-line;
-margin-top:12px;
-}
-.bad{color:#ff8585!important}
-details{
-font-size:13px;
-color:#b9c6d2;
-margin-top:10px;
-}
+.green{color:#a8e8be}
+.center{text-align:center}
+.big{font-size:52px;font-weight:800}
+table{width:100%;table-layout:fixed;text-align:center;border-spacing:3px 12px}
+th{font-size:11px}
+td{font-size:14px}
+td input{font-size:16px;padding:12px 0}
+.del{background:#58383c;color:#ffc1c1}
+#status{color:#ffb17a;margin-top:12px}
+summary{color:#b9c6d2;margin-top:10px}
 </style>
 </head>
 <body>
-
-<h2>AD 算秒 V5.0</h2>
-
+<h2>AD 算秒 V5.1</h2>
 <section>
-<div class="grid">
-<label>交回主控
-<input id="end" inputmode="numeric" maxlength="4" placeholder="4900">
-</label>
-<label>主控 CUE
-<input id="cue" inputmode="numeric" maxlength="4" placeholder="4000">
-</label>
+<div class="row">
+<div><label>交回主控</label><input id="end" inputmode="numeric" maxlength="4" value="5450"></div>
+<div><label>主控 CUE</label><input id="cue" inputmode="numeric" maxlength="4" value="4950"></div>
 </div>
-
-<label style="display:block;text-align:center;margin-top:12px;color:#ffda80">
-最後一則指定進帶（選填）
-<input id="anchor" inputmode="numeric" maxlength="4" placeholder="分秒">
-</label>
-
-<details>
-<summary>跨整點設定</summary>
-<label>交回主控所在小時
-<select id="eh">
-<option value="auto">自動判斷</option>
-<option value="0">同一小時</option>
-<option value="1">下一小時</option>
-<option value="2">下下小時</option>
-</select>
-</label>
-<label>最後一則所在小時
-<select id="ah">
-<option value="auto">自動判斷</option>
-<option value="0">同一小時</option>
-<option value="1">下一小時</option>
-<option value="2">下下小時</option>
-</select>
-</label>
+<div class="center" style="margin:14px 0">
+<label class="gold">最後一則最晚進帶時間</label>
+<div id="last" class="big gold">--:--</div>
+<small id="info"></small>
+</div>
+<label class="gold center">最後一則指定進帶（選填）</label>
+<input id="fixed" inputmode="numeric" maxlength="4" placeholder="留空自動倒推">
+<details><summary>跨整點設定</summary>
+<label>額外跨越小時數</label>
+<input id="hours" type="number" min="0" max="12" value="0">
+<small>交回分秒小於 CUE 時自動跨一小時。</small>
 </details>
 </section>
-
-<section class="hero">
-<small id="mode">每則安全稿頭</small>
-<div id="big">—</div>
-
-<div class="grid" style="grid-template-columns:repeat(3,1fr)">
-<div>
-<small>稿頭總秒</small>
-<h2 id="total">—</h2>
+<section class="center">
+<label>每則安全稿頭・倒推</label>
+<div id="head" class="big green">--</div>
+<div class="row">
+<div><label>稿頭總秒</label><b id="total">--</b></div>
+<div><label>剩餘則數</label><b id="count">--</b></div>
+<div><label>剩餘帶長</label><b id="length">--</b></div>
 </div>
-<div>
-<small>剩餘則數</small>
-<h2 id="count">0</h2>
-</div>
-<div>
-<small>剩餘帶長</small>
-<h2 id="length">0:00</h2>
-</div>
-</div>
-<div id="msg"></div>
+<div id="status"></div>
 </section>
-
 <section>
 <table>
-<colgroup>
-<col style="width:7%">
-<col style="width:23%">
-<col style="width:15%">
-<col style="width:25%">
-<col style="width:20%">
-<col style="width:10%">
-</colgroup>
-<thead>
-<tr>
-<th>則</th>
-<th>SOT帶長</th>
-<th>稿頭秒</th>
-<th>預計進帶</th>
-<th>實際進帶</th>
-<th>抽稿</th>
-</tr>
-</thead>
-<tbody id="rows"></tbody>
+<colgroup><col style="width:6%"><col style="width:23%"><col style="width:15%"><col style="width:22%"><col style="width:23%"><col style="width:11%"></colgroup>
+<thead><tr><th>則</th><th>SOT帶長</th><th>稿頭秒</th><th>預計進帶</th><th>實際進帶</th><th>抽稿</th></tr></thead>
+<tbody id="list"></tbody>
 </table>
 <button id="add">＋ 新增 SOT</button>
 </section>
-
-<div class="grid">
-<button id="undo">↶ 復原抽稿</button>
-<button id="clear">清空本 PART</button>
-</div>
-
-<p><small>
-時間輸入四位分秒，例如4750。
-帶長130＝1分30秒，45＝45秒。
-+1h代表跨入下一小時。
-空白帶長不列入計算。
-</small></p>
-
+<div class="row"><div><button id="undo">↶ 復原抽稿</button></div><div><button id="clear">清空本 PART</button></div></div>
 <script>
 const $=id=>document.getElementById(id);
-let rows=[],history=[];
-
-function parse(s,clock=false){
-if(!/^\d{1,4}$/.test(s))return null;
-if(clock&&s.length!==4)return null;
-let n=+s,m=Math.floor(n/100),v=n%100;
-return v<60&&(!clock||m<60)?m*60+v:null;
+let rows=[{dur:"152",actual:""},{dur:"112",actual:""},{dur:"125",actual:""}],deleted=[];
+function sec(v){
+v=String(v).trim();
+if(!/^\d{1,4}$/.test(v)||Number(v)%100>=60)return null;
+return Math.floor(Number(v)/100)*60+Number(v)%100;
 }
-
-function fmt(n){
-return Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
+function clock(t){
+t=((t%3600)+3600)%3600;
+return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
 }
-
-function clock(n){
-let h=Math.floor(n/3600);
-let v=((n%3600)+3600)%3600;
-return String(Math.floor(v/60)).padStart(2,'0')
-+':'+String(v%60).padStart(2,'0')
-+(h?' +'+h+'h':'');
+function dur(t){return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
+function save(){
+try{localStorage.setItem("AD51",JSON.stringify({rows,deleted,end:$("end").value,cue:$("cue").value,fixed:$("fixed").value,hours:$("hours").value}))}catch(e){}
 }
-
-function after(v,b){
-while(v<b)v+=3600;
-return v;
-}
-
 function render(){
-$('rows').innerHTML='';
+$("list").innerHTML="";
 rows.forEach((r,i)=>{
-let tr=document.createElement('tr');
-
-tr.innerHTML=`
-<td>${i+1}</td>
-<td><input inputmode="numeric" maxlength="4" placeholder="帶長"></td>
-<td class="green">—</td>
-<td class="gold">—</td>
-<td><input inputmode="numeric" maxlength="4" placeholder="分秒"></td>
-<td><button class="del">刪</button></td>`;
-
-let ins=tr.querySelectorAll('input');
-ins[0].value=r.d;
-ins[1].value=r.a;
-
-ins[0].oninput=()=>{
-r.d=ins[0].value;
-calc();
-};
-
-ins[1].oninput=()=>{
-r.a=ins[1].value;
-calc();
-};
-
-tr.querySelector('button').onclick=()=>{
-if(r.a){
-alert('已進帶的稿件不可抽稿');
-return;
-}
-history.push({i,r});
-rows.splice(i,1);
-render();
-};
-
-$('rows').append(tr);
+let tr=document.createElement("tr");
+tr.innerHTML='<td>'+(i+1)+'</td><td><input inputmode="numeric" maxlength="4" placeholder="帶長"></td><td class="green" id="h'+i+'">--</td><td class="gold" id="p'+i+'">--</td><td><input inputmode="numeric" maxlength="4" placeholder="分秒"></td><td><button class="del">刪</button></td>';
+let a=tr.querySelectorAll("input");
+a[0].value=r.dur;a[1].value=r.actual;
+a[0].oninput=()=>{r.dur=a[0].value;calc()};
+a[1].oninput=()=>{r.actual=a[1].value;calc()};
+tr.querySelector("button").onclick=()=>{deleted.push({i,r});rows.splice(i,1);render()};
+$("list").appendChild(tr);
 });
 calc();
 }
-
 function calc(){
-let trs=[...$('rows').children];
-
-trs.forEach(t=>{
-t.cells[2].textContent='—';
-t.cells[3].textContent='—';
-});
-
-$('big').textContent='—';
-$('big').className='';
-$('total').textContent='—';
-
-let active=rows.map((r,i)=>({
-i,
-d:parse(r.d),
-a:parse(r.a,true),
-r
-})).filter(x=>x.d!==null&&x.d>0);
-
-let pending=active.filter(x=>!x.r.a);
-
-$('count').textContent=pending.length;
-$('length').textContent=fmt(
-pending.reduce((s,x)=>s+x.d,0)
-);
-
-let c=parse($('cue').value,true);
-let e=parse($('end').value,true);
-let a=parse($('anchor').value,true);
-
-$('mode').textContent=$('anchor').value
-?'每則安全稿頭 · 倒推'
-:'每則安全稿頭 · 正推';
-
-let msg=t=>$('msg').textContent=t;
-msg('');
-
-if(c===null||e===null)
-return msg('請輸入交回主控及 CUE（四位分秒）');
-
-if($('anchor').value&&a===null)
-return msg('指定進帶時間格式錯誤');
-
-if(rows.some(r=>
-(r.d&&(parse(r.d)===null||parse(r.d)===0))
-||(r.a&&(parse(r.a,true)===null||!r.d))))
-return msg('請確認帶長與實際進帶格式');
-
-if(!active.length)
-return msg('請輸入 SOT 帶長');
-
-e=$('eh').value==='auto'
-?after(e,c)
-:e+3600*+$('eh').value;
-
-if(e<c)
-return msg('請確認跨整點設定');
-
-if(a!==null){
-if($('ah').value==='auto'){
-while(a+3600<=e)a+=3600;
-}else{
-a+=3600*+$('ah').value;
+save();
+["head","total","length","last"].forEach(k=>$(k).textContent="--");
+$("info").textContent="";
+$("count").textContent=rows.length;
+$("status").textContent="";
+rows.forEach((r,i)=>{$("h"+i).textContent="--";$("p"+i).textContent="--"});
+let end=sec($("end").value),cue=sec($("cue").value);
+let ds=rows.map(r=>sec(r.dur)),last=ds[ds.length-1];
+if(end===null||end>=3600){$("status").textContent="請輸入交回主控時間";return}
+if(!rows.length){$("status").textContent="請新增 SOT";return}
+if(last!==null){
+$("last").textContent=clock(end-last);
+$("info").textContent="交回 "+clock(end)+" − 最後帶長 "+dur(last);
 }
-if(a<c||a>e)
-return msg('指定進帶不在本 PART 範圍');
+if(cue===null||cue>=3600||ds.some(v=>v===null)){$("status").textContent="請確認 CUE 與帶長";return}
+if(end<cue)end+=3600;
+end+=Math.max(0,Math.floor(Number($("hours").value)||0))*3600;
+let target=end-last;
+if($("fixed").value.trim()){
+let f=sec($("fixed").value);
+if(f===null||f>=3600){$("status").textContent="指定時間格式錯誤";return}
+f+=Math.floor(end/3600)*3600;
+while(f>end)f-=3600;
+target=f;
 }
-
-let base=c,last=-1,warnings=[];
-
-for(let j=0;j<active.length;j++){
-let x=active[j];
-if(x.a===null)continue;
-
-if(j!==last+1)
-return msg('請依播出順序輸入實際進帶');
-
-let t=after(x.a,base);
-
-trs[x.i].cells[2].textContent=t-base;
-trs[x.i].cells[3].textContent=clock(t);
-
-base=t+x.d;
-last=j;
+let start=cue,first=0;
+for(let i=0;i<rows.length;i++){
+if(!rows[i].actual.trim())continue;
+let a=sec(rows[i].actual);
+if(a===null||a>=3600){$("status").textContent="實際進帶格式錯誤";return}
+while(a<start)a+=3600;
+for(let j=first;j<i;j++)$("h"+j).textContent="已播";
+$("h"+i).textContent=i===first?a-start:"已播";
+$("p"+i).textContent=clock(a);
+start=a+ds[i];first=i+1;
 }
-
-let rem=active.slice(last+1);
-
-if(a!==null&&a+active.at(-1).d>e){
-warnings.push(
-'⚠ 指定進帶將超時 '
-+(a+active.at(-1).d-e)+' 秒'
-);
+let n=rows.length-first,sum=ds.slice(first).reduce((a,b)=>a+b,0);
+$("count").textContent=n;$("length").textContent=dur(sum);
+let t=start;
+if(n){
+let available=target-start-(sum-last);
+let safe=Math.floor(available/n);
+$("total").textContent=available+" 秒";
+$("head").textContent=safe+" 秒";
+$("head").style.color=safe<0?"#ff8585":"#a8e8be";
+if(available<0){$("status").textContent="時間不足 "+(-available)+" 秒，請抽稿或縮短帶長";return}
+let rem=available-safe*n;
+for(let i=first;i<rows.length;i++){
+let h=safe+(i-first<rem?1:0);
+t+=h;$("h"+i).textContent=h;$("p"+i).textContent=clock(t);t+=ds[i];
 }
-
-if(!rem.length){
-if(base>e)
-warnings.push('⚠ 已超時 '+(base-e)+' 秒');
-
-msg(warnings.join('\n')
-||'全部已進帶，預計結束 '+clock(base));
-return;
+}else{$("head").textContent="完成";$("total").textContent="0 秒"}
+let margin=end-t;
+$("status").textContent="預計結束 "+clock(t)+(margin>=0?"｜餘裕 "+margin+" 秒":"｜超時 "+(-margin)+" 秒");
 }
-
-let sum=rem.reduce((s,x)=>s+x.d,0);
-
-let budget=a===null
-?e-base-sum
-:a-base-sum+rem.at(-1).d;
-
-$('total').textContent=budget+' 秒';
-
-if(budget<0){
-$('big').textContent='不足';
-$('big').className='bad';
-warnings.push('⚠ 時間不足 '+(-budget)+' 秒');
-return msg(warnings.join('\n'));
-}
-
-let q=Math.floor(budget/rem.length);
-let extra=budget%rem.length;
-
-$('big').textContent=q+' 秒';
-
-let t=base;
-
-rem.forEach((x,j)=>{
-let head=q+(j<extra?1:0);
-t+=head;
-trs[x.i].cells[2].textContent=head;
-trs[x.i].cells[3].textContent=clock(t);
-t+=x.d;
-});
-
-msg(warnings.join('\n')
-||'預計結束 '+clock(t)
-+'｜餘裕 '+(e-t)+' 秒');
-
-if(warnings.length)
-$('big').className='bad';
-}
-
-['cue','end','anchor','eh','ah'].forEach(id=>{
-$(id).oninput=calc;
-});
-
-$('add').onclick=()=>{
-rows.push({d:'',a:''});
-render();
-};
-
-$('undo').onclick=()=>{
-let x=history.pop();
-if(x){
-rows.splice(x.i,0,x.r);
-render();
-}
-};
-
-$('clear').onclick=()=>{
-if(confirm('確定清空本 PART？')){
-['cue','end','anchor'].forEach(id=>{
-$(id).value='';
-});
-$('eh').value='auto';
-$('ah').value='auto';
-history=[];
-rows=Array.from({length:4},()=>({d:'',a:''}));
-render();
-}
-};
-
-rows=Array.from({length:4},()=>({d:'',a:''}));
+["end","cue","fixed","hours"].forEach(k=>$(k).oninput=calc);
+$("add").onclick=()=>{rows.push({dur:"",actual:""});render()};
+$("undo").onclick=()=>{let d=deleted.pop();if(d){rows.splice(d.i,0,d.r);render()}};
+$("clear").onclick=()=>{if(confirm("確定清空本 PART？")){rows=[];deleted=[];$("fixed").value="";$("cue").value="";$("end").value="";$("hours").value="0";render()}};
+try{let d=JSON.parse(localStorage.getItem("AD51"));if(d){rows=d.rows;deleted=d.deleted||[];["end","cue","fixed","hours"].forEach(k=>$(k).value=d[k]||"")}}catch(e){}
 render();
 </script>
 </body>
