@@ -1,184 +1,101 @@
-
 <!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>AD 算秒 V6.0</title>
+<title>AD 算秒 V7.0</title>
 <style>
 *{box-sizing:border-box}
-body{background:#101722;color:white;font:16px system-ui;padding:12px;margin:auto;max-width:650px}
-h2{margin:8px 0 16px}
-label{display:block;color:#bccada}
-input,button{font:inherit;border:0;border-radius:9px;padding:12px;color:white;background:#35465a;min-width:0}
-input{width:100%;text-align:center;font-size:20px}
+body{background:#131823;color:white;font:16px system-ui;margin:12px}
+label,small,.head{color:#bccada}
+input,button{font:inherit;border:0;border-radius:10px;background:#364254;color:white;min-width:0}
+input{width:100%;text-align:center;font-size:20px;padding:12px 2px}
 button{min-height:48px;touch-action:manipulation}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.panel{background:#202c3b;border-radius:12px;padding:16px;margin:16px 0;text-align:center}
-.big{font-size:48px;font-weight:bold;color:#75e4ae}
-.line{display:grid;grid-template-columns:24px 1fr 1fr 60px 40px;gap:6px;align-items:center;text-align:center;margin:8px 0}
-.line input{padding:12px 2px}
-.line button{padding:4px;background:#653b45}
-.head{font-size:13px;color:#bccada}
-strong{color:#75e4ae;font-size:20px}
-#add{background:#1768c5;width:100%;font-weight:bold;font-size:20px;margin:12px 0}
-#reset{width:100%}
+.panel{background:#222a38;border-radius:14px;padding:18px;text-align:center;margin:16px 0}
+.big{font-size:48px;font-weight:bold;color:#94e4b9}
+.line{display:grid;grid-template-columns:62px 1fr 1fr 58px 36px;gap:6px;align-items:center;margin:8px 0;text-align:center}
+.head{font-size:12px}
+.line button{background:#653b45}
+strong{color:#94e4b9;font-size:19px}
+.done{color:#9ba6b6}
+#add,#reset{width:100%;margin-top:12px}
+#add{background:#2e60b4;font-size:20px;font-weight:bold}
 #status{color:#ffda80;margin-top:8px}
-small{color:#bccada}
+#note{color:#ff9696;margin-top:8px}
+small{display:block;margin-top:16px;line-height:1.7}
 </style>
 </head>
 <body>
-<h2>AD 算秒 V6.0</h2>
+<h2>AD 算秒 V7.0</h2>
 <div class="pair">
-<label>交回主控
-<input id="end" inputmode="numeric" maxlength="4" value="5450">
-</label>
-<label>CUE 回主播
-<input id="cue" inputmode="numeric" maxlength="4" value="4855">
-</label>
+<label>交回主控<input id="end" inputmode="numeric" maxlength="4"></label>
+<label>CUE 回主播<input id="cue" inputmode="numeric" maxlength="4"></label>
 </div>
 <div class="panel">
-<label>最後一則進帶時間</label>
+<label>最後一則固定進帶時間</label>
 <div class="big" id="last">--:--</div>
-<div id="budget"></div>
+<div id="remain"></div>
 <div id="status"></div>
+<div id="note"></div>
 </div>
-<div class="line head">
-<span>序</span>
-<span>SOT帶長</span>
-<span>實際進帶</span>
-<span>稿頭</span>
-<span>抽稿</span>
-</div>
+<div class="line head"><span>倒序</span><span>SOT帶長</span><span>實際進帶</span><span>稿頭</span><span>抽稿</span></div>
 <div id="rows"></div>
-<button type="button" id="add" onclick="addSOT()">＋ 新增 SOT</button>
-<button type="button" id="reset" onclick="resetRoll()">清除實際進帶</button>
-<p><small>四碼分秒輸入。依播出順序排列。BS 帶長填 0000。支援跨整點。</small></p>
+<button id="add" type="button">＋ 新增 SOT</button>
+<button id="reset" type="button">清除實際進帶</button>
+<small>由上往下倒序輸入，由下往上播出。四碼分秒。BS帶長填0000，實際進帶欄填BS結束時間。支援跨整點。</small>
 <script>
-var data=[
-{d:"0112",r:""},
-{d:"0057",r:""},
-{d:"0125",r:""},
-{d:"0100",r:""}
-];
-function $(id){
-return document.getElementById(id);
-}
-function parse(s,duration){
-if(!/^\d{4}$/.test(s))return NaN;
-var m=Number(s.slice(0,2));
-var n=Number(s.slice(2));
-if(n>=60||(!duration&&m>=60))return NaN;
-return m*60+n;
-}
-function fmt(t){
-if(!Number.isFinite(t))return "--:--";
-t=(t%3600+3600)%3600;
-return String(Math.floor(t/60)).padStart(2,"0")+":"+String(t%60).padStart(2,"0");
-}
-function clean(el){
-el.value=el.value.replace(/\D/g,"").slice(0,4);
-}
-function addSOT(){
-data.push({d:"",r:""});
-render();
-}
-function removeSOT(i){
-data.splice(i,1);
-render();
-}
-function resetRoll(){
-data.forEach(function(x){x.r="";});
-render();
-}
+const $=id=>document.getElementById(id);
+let rows=[{d:"0200",a:""},{d:"0100",a:""},{d:"0100",a:""}];
+$("end").value="5450";
+$("cue").value="4950";
+function sec(v){if(!/^\d{4}$/.test(v))return null;let m=+v.slice(0,2),s=+v.slice(2);return s<60?m*60+s:null}
+function clock(v){let n=sec(v);return n!==null&&n<3600?n:null}
+function fmt(n){n=((n%3600)+3600)%3600;return String(Math.floor(n/60)).padStart(2,"0")+":"+String(n%60).padStart(2,"0")}
+function clean(el){el.value=el.value.replace(/\D/g,"").slice(0,4)}
+function save(){try{localStorage.setItem("AD_V7",JSON.stringify({end:$("end").value,cue:$("cue").value,rows}))}catch(e){}}
 function render(){
 $("rows").innerHTML="";
-data.forEach(function(x,i){
-var row=document.createElement("div");
-row.className="line";
-var num=document.createElement("span");
-num.textContent=i+1;
-row.appendChild(num);
-["d","r"].forEach(function(key){
-var input=document.createElement("input");
-input.type="text";
-input.inputMode="numeric";
-input.maxLength=4;
-input.placeholder="0000";
-input.value=x[key];
-input.oninput=function(){
-clean(input);
-x[key]=input.value;
-calc();
-};
-row.appendChild(input);
-});
-var h=document.createElement("strong");
-h.id="h"+i;
-row.appendChild(h);
-var b=document.createElement("button");
-b.type="button";
-b.textContent="×";
-b.onclick=function(){removeSOT(i);};
-row.appendChild(b);
-$("rows").appendChild(row);
-});
-calc();
-}
+rows.forEach((r,i)=>{
+let line=document.createElement("div");line.className="line";
+let name=document.createElement("span");name.style.fontSize="12px";name.textContent=i===0?"最後一則":"倒數"+(i+1);line.appendChild(name);
+["d","a"].forEach(k=>{let el=document.createElement("input");el.inputMode="numeric";el.maxLength=4;el.placeholder="0000";el.value=r[k];el.oninput=()=>{clean(el);r[k]=el.value;calc()};line.appendChild(el)});
+let result=document.createElement("strong");result.id="g"+i;line.appendChild(result);
+let del=document.createElement("button");del.type="button";del.textContent="×";del.onclick=()=>{rows.splice(i,1);render()};line.appendChild(del);$("rows").appendChild(line);
+});calc()}
 function calc(){
-var c=parse($("cue").value);
-var e=parse($("end").value);
-var ds=data.map(function(x){return parse(x.d,true);});
-if(e<c)e+=3600;
-var valid=Number.isFinite(c+e)&&ds.every(Number.isFinite);
-var t=c;
-var k=0;
-for(var i=0;i<data.length;i++){
-if(!data[i].r)continue;
-var r=parse(data[i].r);
-if(i!==k||!Number.isFinite(r)){
-valid=false;
-break;
+save();$("last").textContent="--:--";$("remain").textContent="剩餘稿頭 -- 秒";$("status").textContent="平均每則 -- 秒";$("note").textContent="";
+rows.forEach((r,i)=>{$("g"+i).textContent="--";$("g"+i).className=""});
+let start=clock($("cue").value),end=clock($("end").value);
+if(end===null||!rows.length)return;
+let ds=rows.map(r=>sec(r.d));
+if(ds[0]!==null)$("last").textContent=fmt(end-ds[0]);
+if(start===null||ds.some(d=>d===null))return;
+if(end<start)end+=3600;
+let current=start,pending=[];
+for(let i=rows.length-1;i>=0;i--){
+let raw=rows[i].a,actual=clock(raw);
+if(raw!==""&&actual===null){$("note").textContent="請輸入正確四碼分秒";return}
+if(actual===null){pending.push(i);continue}
+if(pending.length){$("note").textContent="請由最下面依序填實際進帶";return}
+while(actual<start)actual+=3600;
+if(actual<current||actual>end){$("note").textContent="請確認實際進帶時間";return}
+$("g"+i).textContent=(actual-current)+"秒";$("g"+i).className="done";current=actual+ds[i];
 }
-if(r<c)r+=3600;
-if(r<t){
-valid=false;
-break;
+let remain=end-current-pending.reduce((s,i)=>s+ds[i],0),count=pending.length;
+if(!count){$("remain").textContent="全部已進帶";$("status").textContent=remain===0?"準時交回":remain>0?"提早 "+remain+" 秒":"超時 "+(-remain)+" 秒";return}
+$("remain").textContent="剩餘稿頭 "+remain+" 秒";
+$("status").textContent="平均每則 "+(remain/count).toFixed(1)+" 秒";
+if(remain<0){$("note").textContent="時間不足！超出 "+(-remain)+" 秒";pending.forEach(i=>$("g"+i).textContent="不足");return}
+let base=Math.floor(remain/count),extra=remain%count;
+pending.forEach((i,j)=>$("g"+i).textContent=(base+(j>=count-extra?1:0))+"秒");
 }
-t=r+ds[i];
-k=i+1;
-}
-var n=data.length-k;
-var b=e-t-ds.slice(k).reduce(function(a,v){return a+v;},0);
-$("last").textContent=data.length?fmt(e-ds[data.length-1]):"--:--";
-$("status").textContent="";
-if(!valid){
-$("budget").textContent="請輸入完整四碼時間";
-}else if(b<0){
-$("budget").textContent="超時 "+(-b)+" 秒";
-$("status").textContent="請縮短稿頭或抽稿";
-}else if(n){
-$("budget").textContent="剩餘稿頭 "+b+" 秒";
-$("status").textContent="平均每則 "+(b/n).toFixed(1)+" 秒";
-}else{
-$("budget").textContent="全部已進帶";
-$("status").textContent="剩餘 "+b+" 秒";
-}
-data.forEach(function(x,i){
-var h=$("h"+i);
-if(!valid)h.textContent="—";
-else if(i<k)h.textContent="已播";
-else if(b<0)h.textContent="超時";
-else h.textContent=(Math.floor(b/n)+(i-k>=n-b%n?1:0))+"秒";
-});
-}
-["end","cue"].forEach(function(id){
-$(id).oninput=function(){
-clean($(id));
-calc();
-};
-});
+$("add").onclick=()=>{rows.push({d:"",a:""});render()};
+$("reset").onclick=()=>{rows.forEach(r=>r.a="");render()};
+["end","cue"].forEach(id=>$(id).oninput=()=>{clean($(id));calc()});
+try{let old=JSON.parse(localStorage.getItem("AD_V7"));if(old){$("end").value=old.end;$("cue").value=old.cue;rows=old.rows}}catch(e){}
 render();
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js").catch(()=>{});
 </script>
 </body>
 </html>
