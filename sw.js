@@ -1,62 +1,41 @@
-
-const CACHE = "news-ad-offline-v4";
+const CACHE = "news-ad-offline-paper";
+const PAGE = new URL("./index.html", self.location.href).href;
 
 self.addEventListener("install", event => {
-  event.waitUntil(
-    caches.open(CACHE)
-      .then(cache => cache.addAll([
-        "./",
-        "./index.html"
-      ]))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    const response = await fetch(PAGE, {cache:"reload"});
+    if (!response.ok) throw new Error("Update failed");
+    await cache.put(PAGE, response);
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener("activate", event => {
-  event.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(
-        keys.filter(key =>
-          key.startsWith("news-ad-offline-") &&
-          key !== CACHE
-        ).map(key => caches.delete(key))
-      ))
-      .then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(key =>
+      key.startsWith("news-ad-offline-") && key !== CACHE
+    ).map(key => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener("fetch", event => {
   if (event.request.method !== "GET") return;
-
-  if (new URL(event.request.url).origin !==
-      self.location.origin) return;
+  if (event.request.mode !== "navigate") return;
+  if (!event.request.url.startsWith(self.registration.scope)) return;
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
-
     try {
-      const response = await fetch(event.request);
-
-      if (response.ok) {
-        await cache.put(
-          event.request,
-          response.clone()
-        );
-      }
-
+      const response = await fetch(event.request, {cache:"no-store"});
+      if (!response.ok) throw new Error("Network error");
+      await cache.put(PAGE, response.clone());
       return response;
-
-    } catch {
-      const cached = await cache.match(event.request);
-
-      if (cached) return cached;
-
-      if (event.request.mode === "navigate") {
-        return await cache.match("./index.html")
-          || Response.error();
-      }
-
-      return Response.error();
+    } catch (error) {
+      return await cache.match(PAGE) ||
+        new Response("請先連線開啟 AD 算秒");
     }
   })());
 });
